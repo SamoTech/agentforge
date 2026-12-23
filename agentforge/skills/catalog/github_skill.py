@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import base64
 import os
-from typing import Any, Optional
+from typing import Any, ClassVar
 
 import httpx
 
@@ -22,9 +22,9 @@ class GitHubSkill(BaseSkill):
     )
     category = SkillCategory.GITHUB
     version = "2.0.0"
-    tags = ["github", "git", "devops", "pr", "issues", "ci", "repos", "code-search"]
+    tags: ClassVar[list[str]] = ["github", "git", "devops", "pr", "issues", "ci", "repos", "code-search"]
 
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "type": "object",
         "properties": {
             "action": {
@@ -48,7 +48,7 @@ class GitHubSkill(BaseSkill):
         "required": ["action"],
     }
 
-    def __init__(self, token: Optional[str] = None):
+    def __init__(self, token: str | None = None):
         super().__init__(SkillConfig(timeout_seconds=30, max_retries=3, cache_ttl_seconds=60))
         self._token = token or os.getenv("GITHUB_TOKEN", "")
         self._base = "https://api.github.com"
@@ -66,8 +66,8 @@ class GitHubSkill(BaseSkill):
         self,
         method: str,
         path: str,
-        json: Optional[dict] = None,
-        params: Optional[dict] = None,
+        json: dict | None = None,
+        params: dict | None = None,
     ) -> Any:
         async with httpx.AsyncClient(headers=self._headers(), timeout=25.0) as client:
             resp = await client.request(
@@ -82,12 +82,14 @@ class GitHubSkill(BaseSkill):
 
     async def _execute(
         self,
-        action: str,
-        owner: Optional[str] = None,
-        repo: Optional[str] = None,
-        params: Optional[dict] = None,
+        action: str = "",
+        owner: str | None = None,
+        repo: str | None = None,
+        params: dict | None = None,
         **kwargs,
     ) -> Any:
+        if not action:
+            raise ValueError("action is required")
         p = params or {}
 
         match action:

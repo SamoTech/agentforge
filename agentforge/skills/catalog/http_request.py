@@ -1,6 +1,11 @@
 """Skill: http_request — HTTP client with retries, auth, streaming, and response parsing."""
 from __future__ import annotations
+
+import logging
+from typing import ClassVar
+
 import httpx
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
@@ -12,10 +17,10 @@ class HttpRequestSkill(BaseSkill):
         "and optional response size limits."
     )
     category = "web"
-    tags = ["http", "api", "rest", "webhook", "fetch", "retry", "auth"]
+    tags: ClassVar[list[str]] = ["http", "api", "rest", "webhook", "fetch", "retry", "auth"]
     level = "advanced"
     requires_network = True
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "url":          {"type": "string",  "required": True},
         "method":       {"type": "string",  "default": "GET",
                          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"]},
@@ -38,7 +43,7 @@ class HttpRequestSkill(BaseSkill):
                             "description": "Truncate response body at this size in KB"},
         "verify_ssl":   {"type": "boolean", "default": True},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "status_code":    {"type": "integer"},
         "body":           {"type": "any"},
         "headers":        {"type": "object"},
@@ -47,7 +52,7 @@ class HttpRequestSkill(BaseSkill):
         "truncated":      {"type": "boolean"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         url           = inp.data.get("url", "")
         method        = inp.data.get("method", "GET").upper()
         headers       = dict(inp.data.get("headers", {}) or {})
@@ -121,6 +126,7 @@ class HttpRequestSkill(BaseSkill):
                 import json
                 parsed_body = json.loads(raw_bytes)
             except Exception:
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
                 parsed_body = raw_bytes.decode(errors="replace")
         elif content_type.startswith("text/"):
             parsed_body = raw_bytes.decode(errors="replace")

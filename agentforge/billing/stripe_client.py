@@ -1,5 +1,6 @@
 """Stripe client helpers — thin wrappers used by billing routes."""
 import stripe
+
 from agentforge.core.config import settings
 
 stripe.api_key = settings.stripe_secret_key
@@ -25,7 +26,7 @@ def create_checkout_session(
     """Create a Stripe checkout session for a subscription plan."""
     return stripe.checkout.Session.create(
         customer_email=customer_email,
-        payment_method_types=["card"],
+        allowed_payment_method_types=["card"],
         line_items=[{"price": price_id, "quantity": 1}],
         mode="subscription",
         success_url=success_url,

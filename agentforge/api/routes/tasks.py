@@ -1,16 +1,19 @@
 """Task submission, polling, and streaming routes."""
 import asyncio
+import logging
 import uuid
-from datetime import datetime
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional
-from agentforge.db.base import get_db
-from agentforge.db.models import Task, User
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from agentforge.auth.deps import get_current_user
 from agentforge.core.logger import logger
+from agentforge.db.base import get_db
+from agentforge.db.models import Task, User
 
 router = APIRouter()
 
@@ -21,7 +24,7 @@ TASK_TIMEOUT_SECONDS = 300
 class TaskCreate(BaseModel):
     title: str
     input: str
-    agent_id: Optional[str] = None
+    agent_id: str | None = None
     skills: list[str] = []
 
 
@@ -29,7 +32,7 @@ class TaskOut(BaseModel):
     id: str
     title: str
     status: str
-    output: Optional[str]
+    output: str | None
     skills_used: list[str]
     token_usage: int
     cost_usd: float
@@ -59,12 +62,13 @@ async def _run(task_id: str, user_input: str) -> None:
             task.token_usage  = result.token_usage
             task.cost_usd     = result.cost_usd
             task.status       = "done"
-            task.completed_at = datetime.utcnow()
-        except asyncio.TimeoutError:
+            task.completed_at = datetime.now(UTC).replace(tzinfo=None)
+        except TimeoutError:
             task.status = "failed"
             task.output = f"Task timed out after {TASK_TIMEOUT_SECONDS}s"
             logger.error("task_timeout", task_id=task_id)
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             task.status = "failed"
             task.output = str(e)
             logger.error("task_error", task_id=task_id, error=str(e))
@@ -76,8 +80,8 @@ async def _run(task_id: str, user_input: str) -> None:
 async def create_task(
     body: TaskCreate,
     bg: BackgroundTasks,
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
 ):
     t = Task(
         owner_id=user.id,
@@ -95,8 +99,8 @@ async def create_task(
 
 @router.get("/", response_model=list[TaskOut])
 async def list_tasks(
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
     limit: int = 50,
 ):
     rows = (
@@ -112,8 +116,8 @@ async def list_tasks(
 @router.get("/{task_id}", response_model=TaskOut)
 async def get_task(
     task_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
-    user: User = Depends(get_current_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user: Annotated[User, Depends(get_current_user)],
 ):
     t = await db.get(Task, task_id)
     if not t or t.owner_id != user.id:

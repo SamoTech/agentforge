@@ -7,8 +7,9 @@ Features: full HTML parsing, CSS selector extraction, link following,
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
-from typing import Any, Optional
+from typing import Any, ClassVar
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -26,9 +27,9 @@ class WebScraperSkill(BaseSkill):
     )
     category = SkillCategory.SEARCH
     version = "2.0.0"
-    tags = ["web", "scraping", "html", "data-extraction", "research", "crawl"]
+    tags: ClassVar[list[str]] = ["web", "scraping", "html", "data-extraction", "research", "crawl"]
 
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "type": "object",
         "properties": {
             "url": {"type": "string", "description": "URL to scrape"},
@@ -76,7 +77,7 @@ class WebScraperSkill(BaseSkill):
         return text.strip()
 
     def _extract_metadata(self, soup: BeautifulSoup, url: str) -> dict:
-        meta = {
+        meta: dict = {
             "url": url, "title": "", "description": "",
             "keywords": [], "og": {}, "canonical": "", "lang": "",
         }
@@ -108,11 +109,11 @@ class WebScraperSkill(BaseSkill):
                 data = json.loads(script.string or "")
                 results.append(data)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
         return results
 
     def _apply_selectors(self, soup: BeautifulSoup, selectors: dict) -> dict:
-        extracted = {}
+        extracted: dict = {}
         for key, selector in selectors.items():
             elements = soup.select(selector)
             if not elements:
@@ -153,8 +154,8 @@ class WebScraperSkill(BaseSkill):
 
     async def _execute(
         self,
-        url: str,
-        selectors: Optional[dict] = None,
+        url: str = "",
+        selectors: dict | None = None,
         extract_links: bool = False,
         extract_images: bool = False,
         follow_links: bool = False,
@@ -163,6 +164,8 @@ class WebScraperSkill(BaseSkill):
         extract_metadata: bool = True,
         **kwargs,
     ) -> Any:
+        if not url:
+            raise ValueError("url is required")
         html, status_code = await self._fetch(url)
         soup = BeautifulSoup(html, "html.parser")
 

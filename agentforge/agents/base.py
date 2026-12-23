@@ -1,9 +1,13 @@
 """Base agent class — all agent roles inherit from this."""
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
+
 from openai import AsyncOpenAI
+from openai.types.chat import ChatCompletionMessageParam
+
 from agentforge.core.config import settings
 from agentforge.skills.base import BaseSkill, SkillInput
 
@@ -45,16 +49,21 @@ class BaseAgent(ABC):
         return result.data
 
     async def chat(self, user_input: str, extra_context: str = '') -> AgentResult:
-        messages = [{'role': 'system', 'content': self.system_prompt}]
+        messages: list[ChatCompletionMessageParam] = [{'role': 'system', 'content': self.system_prompt}]
         if extra_context:
             messages.append({'role': 'system', 'content': f'Context: {extra_context}'})
         for m in self.memory[-10:]:
-            messages.append({'role': m.role, 'content': m.content})
+            if m.role == 'assistant':
+                messages.append({'role': 'assistant', 'content': m.content})
+            elif m.role == 'user':
+                messages.append({'role': 'user', 'content': m.content})
+            else:
+                raise ValueError('Unexpected history role')
         messages.append({'role': 'user', 'content': user_input})
 
         response = await self.client.chat.completions.create(
             model=self.model, messages=messages, temperature=0.3)
-        output = response.choices[0].message.content
+        output = response.choices[0].message.content or ""
         tokens = response.usage.total_tokens if response.usage else 0
 
         self.memory.append(AgentMessage('user', user_input))

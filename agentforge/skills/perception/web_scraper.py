@@ -1,7 +1,9 @@
 """Web scraper skill — fetch and parse web page content."""
 import httpx
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 from agentforge.skills.registry import register
+
 
 @register
 class WebScraperSkill(BaseSkill):
@@ -9,7 +11,7 @@ class WebScraperSkill(BaseSkill):
     description = 'Fetch and extract clean text content from any URL'
     category = 'perception'
 
-    async def execute(self, input: SkillInput) -> SkillOutput:
+    async def handle_input(self, input: SkillInput, /) -> SkillOutput:
         url = input.data.get('url')
         if not url:
             return SkillOutput.fail('url is required')

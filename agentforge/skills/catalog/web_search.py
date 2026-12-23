@@ -6,8 +6,9 @@ Features: multi-provider (DuckDuckGo free, Tavily, Brave, SerpAPI),
 """
 from __future__ import annotations
 
+import logging
 import os
-from typing import Any
+from typing import Any, ClassVar
 
 import httpx
 
@@ -23,9 +24,9 @@ class WebSearchSkill(BaseSkill):
     )
     category = SkillCategory.SEARCH
     version = "2.0.0"
-    tags = ["search", "web", "research", "duckduckgo", "tavily", "brave", "news"]
+    tags: ClassVar[list[str]] = ["search", "web", "research", "duckduckgo", "tavily", "brave", "news"]
 
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "type": "object",
         "properties": {
             "query": {"type": "string"},
@@ -109,7 +110,7 @@ class WebSearchSkill(BaseSkill):
                             "source": "duckduckgo", "type": "web",
                         })
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
         return results[:num]
 
     async def _search_tavily(self, query: str, num: int, search_type: str) -> list[dict]:
@@ -163,7 +164,7 @@ class WebSearchSkill(BaseSkill):
 
     async def _execute(
         self,
-        query: str,
+        query: str = "",
         provider: str = "auto",
         num_results: int = 10,
         search_type: str = "web",
@@ -171,6 +172,8 @@ class WebSearchSkill(BaseSkill):
         time_range: str = "",
         **kwargs,
     ) -> Any:
+        if not query:
+            raise ValueError("query is required")
         if not query:
             return {"error": "query is required"}
         if provider == "auto":
@@ -185,6 +188,7 @@ class WebSearchSkill(BaseSkill):
                 case _:
                     results = await self._search_duckduckgo(query, num_results, region, time_range)
         except Exception:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             results = await self._search_duckduckgo(query, num_results, region, time_range)
 
         deduped = self._deduplicate(results)

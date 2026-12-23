@@ -1,7 +1,12 @@
 """RAG Pipeline — retrieval-augmented generation with ChromaDB + OpenAI."""
 from __future__ import annotations
-from agentforge.memory.long_term import LongTermMemory
+
+import logging
+
+from openai.types.chat import ChatCompletionMessageParam
+
 from agentforge.core.logger import logger
+from agentforge.memory.long_term import LongTermMemory
 
 
 class RAGPipeline:
@@ -49,7 +54,7 @@ class RAGPipeline:
             "You are a helpful AI assistant. Answer the user's question using ONLY "
             "the provided context. If the context does not contain the answer, say so."
         )
-        messages = [
+        messages: list[ChatCompletionMessageParam] = [
             {"role": "system", "content": system_prompt or default_system},
             {"role": "user",   "content": f"Context:\n{context}\n\nQuestion: {question}"},
         ]
@@ -57,6 +62,7 @@ class RAGPipeline:
         # 3. Generate
         try:
             from openai import AsyncOpenAI
+
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
             resp = await client.chat.completions.create(
@@ -65,8 +71,9 @@ class RAGPipeline:
                 temperature=0.1,
             )
             answer = resp.choices[0].message.content or ""
-            tokens = resp.usage.total_tokens
+            tokens = (resp.usage.total_tokens if resp.usage else 0)
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             answer = f"LLM error: {e}"
             tokens = 0
 
@@ -79,19 +86,22 @@ class RAGPipeline:
 
     async def chat(
         self,
-        messages: list[dict],
+        messages: list[ChatCompletionMessageParam],
         top_k: int = 5,
     ) -> dict:
         """Multi-turn RAG chat — retrieves context for the latest user message."""
-        user_msg = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
+        user_msg = next((m["content"] for m in reversed(messages) if m["role"] == "user" and isinstance(m["content"], str)), "")
         hits     = await self.memory.query(user_msg, top_k=top_k)
         ctx      = "\n\n".join(f"[Doc {i+1}] {h['text']}" for i, h in enumerate(hits))
-        augmented = [
+        augmented: list[ChatCompletionMessageParam] = [
             {"role": "system", "content": f"Relevant context:\n{ctx}\n\nAnswer based on this context when relevant."},
             *messages,
         ]
         from openai import AsyncOpenAI
+
         from agentforge.core.config import settings
         client = AsyncOpenAI(api_key=settings.openai_api_key)
         resp = await client.chat.completions.create(model=self.model, messages=augmented)
-        return {"answer": resp.choices[0].message.content, "sources": hits, "tokens": resp.usage.total_tokens}
+        return {"answer": resp.choices[0].message.content, "sources": hits, "tokens": (resp.usage.total_tokens if resp.usage else 0)}
+
+RAGMemory = RAGPipeline

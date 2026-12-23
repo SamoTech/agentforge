@@ -13,6 +13,6 @@ warnings.warn(
     stacklevel=2,
 )
 
-from agentforge.api.routes.ws import router  # noqa: F401, E402
+from agentforge.api.routes.ws import router
 
 __all__ = ["router"]

@@ -1,8 +1,10 @@
 """FastAPI application factory."""
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+
 from agentforge.core.config import settings
 from agentforge.core.logger import logger
 from agentforge.skills.registry import SkillRegistry
@@ -39,7 +41,7 @@ def create_app() -> FastAPI:
     )
 
     # ── Routers ───────────────────────────────────────────────────────────
-    from agentforge.api.routes import auth, agents, tasks, skills, billing, ws, admin
+    from agentforge.api.routes import admin, agents, auth, billing, skills, tasks, ws
     app.include_router(auth.router,    prefix="/auth",    tags=["Auth"])
     app.include_router(agents.router,  prefix="/agents",  tags=["Agents"])
     app.include_router(tasks.router,   prefix="/tasks",   tags=["Tasks"])

@@ -1,7 +1,9 @@
 """JWT creation and password hashing."""
-from datetime import datetime, timedelta, timezone
-from jose import jwt, JWTError
+from datetime import UTC, datetime, timedelta
+
+from jose import JWTError, jwt
 from passlib.context import CryptContext
+
 from agentforge.core.config import settings
 
 pwd_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
@@ -11,7 +13,7 @@ def verify_password(plain: str, hashed: str) -> bool: return pwd_context.verify(
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     payload = data.copy()
-    payload['exp'] = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=60))
+    payload['exp'] = datetime.now(UTC) + (expires_delta or timedelta(minutes=60))
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 def decode_token(token: str) -> dict:

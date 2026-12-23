@@ -10,7 +10,7 @@ import hashlib
 import math
 import time
 from dataclasses import asdict, dataclass, field
-from typing import Any, Optional
+from typing import Any, ClassVar
 
 from agentforge.skills.base import BaseSkill, SkillCategory, SkillConfig
 
@@ -39,9 +39,9 @@ class MemorySkill(BaseSkill):
     )
     category = SkillCategory.MEMORY
     version = "2.0.0"
-    tags = ["memory", "recall", "storage", "episodic", "working-memory"]
+    tags: ClassVar[list[str]] = ["memory", "recall", "storage", "episodic", "working-memory"]
 
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "type": "object",
         "properties": {
             "action": {
@@ -115,17 +115,19 @@ class MemorySkill(BaseSkill):
 
     async def _execute(
         self,
-        action: str,
+        action: str = "",
         content: str = "",
         query: str = "",
         memory_id: str = "",
         importance: float = 0.5,
-        tags: Optional[list] = None,
+        tags: list | None = None,
         limit: int = 10,
         min_score: float = 0.1,
-        metadata: Optional[dict] = None,
+        metadata: dict | None = None,
         **kwargs,
     ) -> Any:
+        if not action:
+            raise ValueError("action is required")
         tags = tags or []
         metadata = metadata or {}
 

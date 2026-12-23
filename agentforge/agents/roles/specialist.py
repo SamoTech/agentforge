@@ -1,7 +1,9 @@
 """Specialist Agent — domain expert (code, research, data, etc.)."""
 from __future__ import annotations
+
 from typing import Any, Literal
-from agentforge.agents.base import BaseAgent, AgentResult
+
+from agentforge.agents.base import AgentResult, BaseAgent
 
 Domain = Literal['code', 'research', 'data', 'writing', 'math', 'security']
 

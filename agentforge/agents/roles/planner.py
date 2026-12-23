@@ -1,7 +1,9 @@
 """Planner Agent — decomposes user goals into executable sub-tasks."""
 from __future__ import annotations
+
 import json
-from agentforge.agents.base import BaseAgent, AgentInput, AgentOutput
+
+from agentforge.agents.base import AgentResult, BaseAgent
 from agentforge.core.logger import logger
 
 
@@ -13,35 +15,35 @@ an ordered list of concrete sub-tasks that can be executed by specialist agents.
 
 Respond ONLY with a JSON array of task objects:
 [
-  {"step": 1, "task": "...", "skill": "skill_name", "depends_on": []},
+  {{"step": 1, "task": "...", "skill": "skill_name", "depends_on": []}},
   ...
 ]
 
 Available skills: {skill_list}
 """
 
-    async def run(self, inp: AgentInput) -> AgentOutput:
-        registry = inp.context.get("skill_registry")
-        skill_names = [s.name for s in registry.list_all()] if registry else []
+    async def run(self, task: str, **kwargs) -> AgentResult:
+        registry = kwargs.get("skill_registry")
+        skill_names = [s["name"] for s in registry.list_all()] if registry else []
 
         prompt = self.default_system_prompt.format(
             skill_list=", ".join(skill_names[:50])
         )
 
-        response = await self.llm_call(
-            system=prompt,
-            user=inp.goal,
+        completion = await self.client.chat.completions.create(
+            messages=[{"role": "system", "content": prompt}, {"role": "user", "content": task}],
             model=self.model,
         )
+        response = completion.choices[0].message.content or ""
 
         try:
             plan = json.loads(response)
         except json.JSONDecodeError:
             logger.warning("planner.parse_failed", raw=response[:200])
-            plan = [{"step": 1, "task": inp.goal, "skill": "llm_generate", "depends_on": []}]
+            plan = [{"step": 1, "task": task, "skill": "llm_generate", "depends_on": []}]
 
         logger.info("planner.plan_created", steps=len(plan))
-        return AgentOutput(
-            result=json.dumps(plan, indent=2),
+        return AgentResult(
+            output=json.dumps(plan, indent=2),
             metadata={"plan": plan, "step_count": len(plan)},
         )
