@@ -35,6 +35,8 @@ class ImageAnalyzerSkill(BaseSkill):
         if not image:
             return SkillOutput(success=False, error="image is required")
 
+        from openai.types.chat import ChatCompletionContentPartImageParam
+        image_content: ChatCompletionContentPartImageParam
         if image.startswith("http"):
             image_content = {"type": "image_url", "image_url": {"url": image}}
         else:
@@ -54,8 +56,8 @@ class ImageAnalyzerSkill(BaseSkill):
             ]}],
             max_tokens=1000,
         )
-        description = response.choices[0].message.content.strip()
+        description = (response.choices[0].message.content or "").strip()
         return SkillOutput(
             success=True,
-            data={"description": description, "tokens": response.usage.total_tokens},
+            data={"description": description, "tokens": (response.usage.total_tokens if response.usage else 0)},
         )

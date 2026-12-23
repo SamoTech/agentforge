@@ -5,7 +5,6 @@ Bridges AgentForge skills with LlamaIndex tools and query engines.
 from __future__ import annotations
 
 import logging
-from typing import Any
 
 from agentforge.skills.base import BaseSkill
 from agentforge.skills.registry import registry
@@ -86,27 +85,19 @@ class LlamaIndexAdapter:
 
     def create_query_engine_tool(self, skill_name: str, description: str | None = None):
         """
-        Wrap a skill as a LlamaIndex QueryEngineTool for use in agent pipelines.
+        Wrap a skill as a LlamaIndex FunctionTool for use in agent pipelines.
         """
         self._check_available()
-        from llama_index.core.tools import QueryEngineTool, ToolMetadata
+        from llama_index.core.tools import FunctionTool
 
         skill = registry.get(skill_name)
 
-        class SkillQueryEngine:
-            def query(self, query_str: str) -> Any:
-                import asyncio
-                result = asyncio.get_event_loop().run_until_complete(
-                    skill.execute(query=query_str)
-                )
-                return result.data if result.success else result.error
+        async def query(query_str: str) -> str:
+            result = await skill.execute(query=query_str)
+            return str(result.data if result.success else result.error)
 
-        return QueryEngineTool(
-            query_engine=SkillQueryEngine(),
-            metadata=ToolMetadata(
-                name=skill_name,
-                description=description or skill.description,
-            ),
+        return FunctionTool.from_defaults(
+            async_fn=query, name=skill_name, description=description or skill.description
         )
 
     def create_react_agent(self, skill_names: list[str] | None = None, llm=None):
@@ -117,4 +108,4 @@ class LlamaIndexAdapter:
         from llama_index.core.agent import ReActAgent
 
         tools = self.get_tools(skill_names)
-        return ReActAgent.from_tools(tools, llm=llm, verbose=True)
+        return ReActAgent(tools=tools, llm=llm, verbose=True)

@@ -75,7 +75,7 @@ class AutoSkillGeneratorSkill(BaseSkill):
             ],
             temperature=0.2,
         )
-        raw_code = response.choices[0].message.content.strip()
+        raw_code = (response.choices[0].message.content or "").strip()
         code_match = re.search(r"```python\n(.+?)```", raw_code, re.DOTALL)
         code = code_match.group(1) if code_match else raw_code
 
@@ -99,5 +99,5 @@ class AutoSkillGeneratorSkill(BaseSkill):
                 "file_path": file_path or f"agentforge/skills/catalog/{skill_name}.py",
                 "category": category,
             },
-            metadata={"tokens": response.usage.total_tokens},
+            metadata={"tokens": (response.usage.total_tokens if response.usage else 0)},
         )

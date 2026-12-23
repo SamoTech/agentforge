@@ -4,6 +4,8 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING
 
+import numpy as np
+
 if TYPE_CHECKING:
     from chromadb import Collection
 
@@ -61,7 +63,7 @@ class LongTermMemory:
         self._collection.add(
             ids=[doc_id],
             documents=[text],
-            embeddings=[embedding],
+            embeddings=np.asarray([embedding], dtype=np.float32),
             metadatas=[metadata or {}],
         )
         logger.debug("ltm_add", user=self.user_id, doc_id=doc_id)
@@ -76,7 +78,7 @@ class LongTermMemory:
         texts = [i["text"] for i in items]
         metas = [i.get("metadata", {}) for i in items]
         embs  = self._embed(texts)
-        self._collection.add(ids=ids, documents=texts, embeddings=embs, metadatas=metas)
+        self._collection.add(ids=ids, documents=texts, embeddings=np.asarray(embs, dtype=np.float32), metadatas=metas)
         return ids
 
     # ── Retrieve ───────────────────────────────────────────────────────────
@@ -95,13 +97,16 @@ class LongTermMemory:
         if where:
             kwargs["where"] = where
         results = self._collection.query(**kwargs)
+        documents, metadata, distances = results["documents"], results["metadatas"], results["distances"]
+        if documents is None or metadata is None or distances is None:
+            raise ValueError("Incomplete vector query response")
         hits = []
         for i, doc_id in enumerate(results["ids"][0]):
             hits.append({
                 "id":       doc_id,
-                "text":     results["documents"][0][i],
-                "metadata": results["metadatas"][0][i],
-                "distance": results["distances"][0][i],
+                "text":     documents[0][i],
+                "metadata": metadata[0][i],
+                "distance": distances[0][i],
             })
         return hits
 

@@ -118,7 +118,7 @@ class CodeGenSkill(BaseSkill):
 
             return SkillOutput(
                 data={"code": code, "language": lang, "explanation": explanation},
-                tokens_used=resp.usage.total_tokens,
+                tokens_used=(resp.usage.total_tokens if resp.usage else 0),
             )
         except Exception as e:
             logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)

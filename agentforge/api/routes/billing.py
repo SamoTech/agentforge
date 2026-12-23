@@ -40,7 +40,7 @@ async def checkout(body: CheckoutReq, user: Annotated[User, Depends(get_current_
         raise HTTPException(400, f"Unknown plan: {body.plan}")
     session = stripe.checkout.Session.create(
         customer_email=user.email,
-        payment_method_types=["card"],
+        allowed_payment_method_types=["card"],
         line_items=[{"price": price_id, "quantity": 1}],
         mode="subscription",
         success_url=body.success_url,
@@ -107,7 +107,11 @@ async def _handle_checkout_completed(session: dict, db: AsyncSession) -> None:
     line_items = stripe.checkout.Session.list_line_items(session["id"], limit=1)
     new_plan = "pro"  # safe default
     if line_items and line_items.data:
-        price_id = line_items.data[0].price.id
+        price = line_items.data[0].price
+        if price is None:
+            logger.error("stripe_missing_line_item_price")
+            return
+        price_id = price.id
         new_plan = PRICE_TO_PLAN.get(price_id, "pro")
 
     user.plan = new_plan

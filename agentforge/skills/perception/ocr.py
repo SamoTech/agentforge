@@ -32,10 +32,11 @@ class OCRSkill(BaseSkill):
                 return SkillOutput.fail(str(e))
         else:
             from openai import AsyncOpenAI
+            from openai.types.chat import ChatCompletionContentPartParam
 
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
-            content: list[dict] = [{'type': 'text', 'text': 'Extract all text from this image. Return only the text content.'}]
+            content: list[ChatCompletionContentPartParam] = [{'type': 'text', 'text': 'Extract all text from this image. Return only the text content.'}]
             if image_url:
                 content.append({'type': 'image_url', 'image_url': {'url': image_url}})
             elif image_path:

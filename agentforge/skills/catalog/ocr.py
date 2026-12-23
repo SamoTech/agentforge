@@ -38,10 +38,11 @@ class OCRSkill(BaseSkill):
     async def _openai_vision(self, image_url, image_b64) -> SkillOutput:
         try:
             from openai import AsyncOpenAI
+            from openai.types.chat import ChatCompletionContentPartParam
 
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
-            content: list[dict] = [{"type": "text", "text": "Extract all text from this image verbatim."}]
+            content: list[ChatCompletionContentPartParam] = [{"type": "text", "text": "Extract all text from this image verbatim."}]
             if image_url:
                 content.append({"type": "image_url", "image_url": {"url": image_url}})
             elif image_b64:
@@ -53,7 +54,7 @@ class OCRSkill(BaseSkill):
             )
             text = response.choices[0].message.content or ""
             return SkillOutput(data={"text": text, "confidence": 1.0},
-                               tokens_used=response.usage.total_tokens)
+                               tokens_used=(response.usage.total_tokens if response.usage else 0))
         except Exception as e:
             logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

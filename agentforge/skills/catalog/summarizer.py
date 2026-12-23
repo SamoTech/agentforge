@@ -94,8 +94,8 @@ class SummarizerSkill(BaseSkill):
                     temperature=0.3,
                     max_tokens=800,
                 )
-                summary = resp.choices[0].message.content.strip()
-                total_tokens = resp.usage.total_tokens
+                summary = (resp.choices[0].message.content or "").strip()
+                total_tokens = (resp.usage.total_tokens if resp.usage else 0)
             else:
                 # Map step: summarise each chunk
                 map_system = (
@@ -113,7 +113,7 @@ class SummarizerSkill(BaseSkill):
                         temperature=0.3,
                         max_tokens=300,
                     )
-                    return r.choices[0].message.content.strip(), r.usage.total_tokens
+                    return (r.choices[0].message.content or "").strip(), (r.usage.total_tokens if r.usage else 0)
 
                 # Parallel map — all chunks at once (rate-limited by semaphore)
                 sem = asyncio.Semaphore(5)
@@ -136,8 +136,8 @@ class SummarizerSkill(BaseSkill):
                     temperature=0.3,
                     max_tokens=800,
                 )
-                summary = resp.choices[0].message.content.strip()
-                total_tokens += resp.usage.total_tokens
+                summary = (resp.choices[0].message.content or "").strip()
+                total_tokens += (resp.usage.total_tokens if resp.usage else 0)
 
             return SkillOutput(
                 data={
