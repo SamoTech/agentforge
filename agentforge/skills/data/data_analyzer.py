@@ -1,6 +1,9 @@
 """Data analysis skill — analyze DataFrames and JSON data."""
+import logging
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 from agentforge.skills.registry import register
+
 
 @register
 class DataAnalyzerSkill(BaseSkill):
@@ -8,7 +11,7 @@ class DataAnalyzerSkill(BaseSkill):
     description = 'Analyze structured data (CSV, JSON) and return statistics, insights'
     category = 'data'
 
-    async def execute(self, input: SkillInput) -> SkillOutput:
+    async def handle_input(self, input: SkillInput, /) -> SkillOutput:
         data = input.data.get('data')  # list of dicts or CSV string
         analysis_type = input.data.get('type', 'describe')  # describe | correlate | trend
         try:
@@ -33,7 +36,9 @@ class DataAnalyzerSkill(BaseSkill):
                 value_col = input.data.get('value_column', df.columns[1] if len(df.columns) > 1 else df.columns[0])
                 trend = df[[date_col, value_col]].to_dict('records')
                 return SkillOutput.ok({'trend': trend, 'total': df[value_col].sum() if pd.api.types.is_numeric_dtype(df[value_col]) else None})
+            return SkillOutput.fail(f"Unknown analysis type: {analysis_type}")
         except ImportError:
             return SkillOutput.fail('pandas not installed. Run: pip install pandas')
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

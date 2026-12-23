@@ -1,6 +1,9 @@
 """OCR skill — extract text from images using Tesseract or OpenAI Vision."""
+import logging
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 from agentforge.skills.registry import register
+
 
 @register
 class OCRSkill(BaseSkill):
@@ -8,12 +11,14 @@ class OCRSkill(BaseSkill):
     description = 'Extract text from images using OCR (Tesseract) or GPT-4 Vision'
     category = 'perception'
 
-    async def execute(self, input: SkillInput) -> SkillOutput:
+    async def handle_input(self, input: SkillInput, /) -> SkillOutput:
         image_path = input.data.get('image_path')
         image_url = input.data.get('image_url')
         mode = input.data.get('mode', 'vision')  # 'tesseract' | 'vision'
 
         if mode == 'tesseract':
+            if not image_path:
+                return SkillOutput.fail("image_path is required for Tesseract")
             try:
                 import pytesseract
                 from PIL import Image
@@ -23,18 +28,21 @@ class OCRSkill(BaseSkill):
             except ImportError:
                 return SkillOutput.fail('pytesseract not installed. Run: pip install pytesseract Pillow')
             except Exception as e:
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
                 return SkillOutput.fail(str(e))
         else:
             from openai import AsyncOpenAI
+
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
-            content = [{'type': 'text', 'text': 'Extract all text from this image. Return only the text content.'}]
+            content: list[dict] = [{'type': 'text', 'text': 'Extract all text from this image. Return only the text content.'}]
             if image_url:
                 content.append({'type': 'image_url', 'image_url': {'url': image_url}})
             elif image_path:
+                import asyncio
                 import base64
-                with open(image_path, 'rb') as f:
-                    b64 = base64.b64encode(f.read()).decode()
+                from pathlib import Path
+                b64 = base64.b64encode(await asyncio.to_thread(Path(image_path).read_bytes)).decode()
                 ext = image_path.rsplit('.', 1)[-1].lower()
                 content.append({'type': 'image_url', 'image_url': {'url': f'data:image/{ext};base64,{b64}'}})
             else:

@@ -1,7 +1,9 @@
 """Executor Agent — executes a single task step using available skills."""
 from __future__ import annotations
+
 from typing import Any
-from agentforge.agents.base import BaseAgent, AgentResult
+
+from agentforge.agents.base import AgentResult, BaseAgent
 from agentforge.skills.base import SkillInput
 
 

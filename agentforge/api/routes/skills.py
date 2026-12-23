@@ -1,19 +1,19 @@
 """Skill discovery, search, and auto-generation routes."""
-from fastapi import APIRouter, Request, HTTPException
+
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
-from typing import Optional
 
 router = APIRouter()
 
 
 class SearchReq(BaseModel):
     query: str
-    category: Optional[str] = None
+    category: str | None = None
     limit: int = 20
 
 
 @router.get("/")
-async def list_skills(request: Request, category: Optional[str] = None, tag: Optional[str] = None):
+async def list_skills(request: Request, category: str | None = None, tag: str | None = None):
     reg = request.app.state.skill_registry
     if category:
         skills = reg.list_category(category)

@@ -1,7 +1,10 @@
 """RAG Pipeline — retrieval-augmented generation with ChromaDB + OpenAI."""
 from __future__ import annotations
-from agentforge.memory.long_term import LongTermMemory
+
+import logging
+
 from agentforge.core.logger import logger
+from agentforge.memory.long_term import LongTermMemory
 
 
 class RAGPipeline:
@@ -57,6 +60,7 @@ class RAGPipeline:
         # 3. Generate
         try:
             from openai import AsyncOpenAI
+
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
             resp = await client.chat.completions.create(
@@ -67,6 +71,7 @@ class RAGPipeline:
             answer = resp.choices[0].message.content or ""
             tokens = resp.usage.total_tokens
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             answer = f"LLM error: {e}"
             tokens = 0
 
@@ -91,7 +96,10 @@ class RAGPipeline:
             *messages,
         ]
         from openai import AsyncOpenAI
+
         from agentforge.core.config import settings
         client = AsyncOpenAI(api_key=settings.openai_api_key)
         resp = await client.chat.completions.create(model=self.model, messages=augmented)
         return {"answer": resp.choices[0].message.content, "sources": hits, "tokens": resp.usage.total_tokens}
+
+RAGMemory = RAGPipeline

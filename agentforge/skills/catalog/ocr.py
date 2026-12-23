@@ -1,4 +1,7 @@
 """Skill: ocr — extract text from images using OpenAI Vision or Tesseract."""
+import logging
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
@@ -6,22 +9,22 @@ class OCRSkill(BaseSkill):
     name = "ocr"
     description = "Extract text from an image file or URL using vision AI or Tesseract."
     category = "perception"
-    tags = ["ocr", "vision", "image", "text-extraction", "tesseract"]
+    tags: ClassVar[list[str]] = ["ocr", "vision", "image", "text-extraction", "tesseract"]
     level = "intermediate"
     requires_llm = True
     requires_network = True
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "image_url":  {"type": "string",  "required": False, "description": "Public image URL"},
         "image_b64":  {"type": "string",  "required": False, "description": "Base64-encoded image"},
         "engine":     {"type": "string",  "required": False, "description": "openai | tesseract (default: openai)"},
         "language":   {"type": "string",  "required": False, "description": "Tesseract language code (default: eng)"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "text":       {"type": "string", "description": "Extracted text"},
         "confidence": {"type": "number", "description": "Confidence score 0-1 (Tesseract only)"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         engine    = inp.data.get("engine", "openai")
         image_url = inp.data.get("image_url")
         image_b64 = inp.data.get("image_b64")
@@ -35,6 +38,7 @@ class OCRSkill(BaseSkill):
     async def _openai_vision(self, image_url, image_b64) -> SkillOutput:
         try:
             from openai import AsyncOpenAI
+
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
             content: list[dict] = [{"type": "text", "text": "Extract all text from this image verbatim."}]
@@ -51,15 +55,17 @@ class OCRSkill(BaseSkill):
             return SkillOutput(data={"text": text, "confidence": 1.0},
                                tokens_used=response.usage.total_tokens)
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))
 
     async def _tesseract(self, image_url, image_b64, lang) -> SkillOutput:
         try:
+            import base64
+            import io
+
+            import httpx
             import pytesseract
             from PIL import Image
-            import io
-            import base64
-            import httpx
             if image_url:
                 async with httpx.AsyncClient(timeout=15) as c:
                     r = await c.get(image_url)
@@ -73,4 +79,5 @@ class OCRSkill(BaseSkill):
             confidence = sum(confs) / len(confs) / 100 if confs else 0.0
             return SkillOutput(data={"text": text, "confidence": confidence})
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

@@ -6,6 +6,7 @@ auto-discovered by the registry.
 """
 from agentforge.skills.registry import registry
 
+
 def get_data_skills():
     from agentforge.skills.base import SkillCategory
     return registry.list_by_category(SkillCategory.DATA)

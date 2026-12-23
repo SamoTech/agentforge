@@ -1,11 +1,14 @@
 """Skill: code_executor — safely run Python code in a resource-limited subprocess sandbox."""
 from __future__ import annotations
+
 import asyncio
-import textwrap
-import tempfile
 import os
 import resource
 import sys
+import tempfile
+import textwrap
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 # Dangerous imports that should never run in the sandbox
@@ -27,9 +30,9 @@ class CodeExecutorSkill(BaseSkill):
         "Returns stdout, stderr, exit code, and execution time."
     )
     category = "code"
-    tags = ["python", "execution", "sandbox", "repl", "secure"]
+    tags: ClassVar[list[str]] = ["python", "execution", "sandbox", "repl", "secure"]
     level = "advanced"
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "code":       {"type": "string",  "required": True,  "description": "Python source code"},
         "timeout":    {"type": "integer", "default": 15,     "description": "Max execution seconds"},
         "max_memory_mb": {"type": "integer", "default": 256, "description": "Max RAM in MB"},
@@ -37,7 +40,7 @@ class CodeExecutorSkill(BaseSkill):
                           "description": "Allow network imports (socket, httpx, etc.)"},
         "stdin":      {"type": "string",  "default": "",     "description": "Optional stdin input"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "stdout":      {"type": "string"},
         "stderr":      {"type": "string"},
         "exit_code":   {"type": "integer"},
@@ -45,7 +48,7 @@ class CodeExecutorSkill(BaseSkill):
         "elapsed_sec": {"type": "number"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         import time
         code          = inp.data.get("code", "")
         timeout       = int(inp.data.get("timeout", 15))
@@ -102,7 +105,7 @@ class CodeExecutorSkill(BaseSkill):
                 stdout, stderr = await asyncio.wait_for(
                     proc.communicate(input=stdin_bytes), timeout=timeout
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 await proc.communicate()  # drain
                 timed_out = True

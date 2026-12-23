@@ -1,9 +1,13 @@
 """Skill: file_reader — read local files: text, JSON, CSV, Markdown, PDF, DOCX, XLSX."""
 from __future__ import annotations
-import json
+
 import csv
 import io
+import json
+import logging
 from pathlib import Path
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 # Supported extensions and their labels
@@ -21,9 +25,9 @@ class FileReaderSkill(BaseSkill):
         "PDF (text extraction), DOCX (paragraphs), and XLSX (sheets as CSV)."
     )
     category = "filesystem"
-    tags = ["file", "read", "text", "json", "csv", "pdf", "docx", "xlsx", "markdown"]
+    tags: ClassVar[list[str]] = ["file", "read", "text", "json", "csv", "pdf", "docx", "xlsx", "markdown"]
     level = "advanced"
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "path":         {"type": "string",  "required": True,
                          "description": "Absolute or relative file path"},
         "encoding":     {"type": "string",  "default": "utf-8"},
@@ -34,7 +38,7 @@ class FileReaderSkill(BaseSkill):
         "pdf_pages":    {"type": "string",  "default": "all",
                          "description": "PDF page range: 'all' | '1-5' | '3'"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "content":    {"type": "string",  "description": "Raw text content"},
         "parsed":     {"type": "any",     "description": "Structured data (JSON/CSV/XLSX rows)"},
         "size_bytes": {"type": "integer"},
@@ -43,7 +47,7 @@ class FileReaderSkill(BaseSkill):
         "sheets":     {"type": "array",   "description": "Sheet names for XLSX"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         file_path = Path(inp.data.get("path", ""))
         encoding  = inp.data.get("encoding", "utf-8")
         max_bytes = int(inp.data.get("max_bytes", 2_000_000))
@@ -58,7 +62,7 @@ class FileReaderSkill(BaseSkill):
         ext = file_path.suffix.lower()
         size_bytes = file_path.stat().st_size
         content = ""
-        parsed  = None
+        parsed: object = None
         pages   = 0
         sheets: list[str] = []
 
@@ -82,7 +86,7 @@ class FileReaderSkill(BaseSkill):
         elif ext == ".docx":
             try:
                 from docx import Document
-                doc = Document(file_path)
+                doc = Document(str(file_path))
                 content = "\n".join(p.text for p in doc.paragraphs if p.text.strip())[:max_bytes]
             except ImportError:
                 return SkillOutput.fail("python-docx not installed. Run: pip install python-docx")
@@ -124,7 +128,7 @@ class FileReaderSkill(BaseSkill):
                 reader = csv.DictReader(io.StringIO(content), delimiter=delim)
                 parsed = list(reader)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
 
         # ── Plain text / code ─────────────────────────────────────────────
         else:

@@ -13,6 +13,6 @@ warnings.warn(
     stacklevel=2,
 )
 
-from agentforge.api.main import app  # noqa: F401, E402
+from agentforge.api.main import app
 
 __all__ = ["app"]

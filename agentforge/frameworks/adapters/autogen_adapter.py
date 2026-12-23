@@ -1,6 +1,8 @@
 """AutoGen framework adapter."""
 from __future__ import annotations
+
 from agentforge.skills.base import BaseSkill, SkillInput
+
 
 class AutoGenAdapter:
     """Integrates AgentForge skills into AutoGen agents as function_map."""

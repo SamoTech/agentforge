@@ -1,11 +1,15 @@
 """Skill: auto_skill_generator — LLM-powered new skill code generation."""
 from __future__ import annotations
+
 import re
 from pathlib import Path
+from typing import ClassVar
+
 from openai import AsyncOpenAI
-from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
+
 from agentforge.core.config import settings
 from agentforge.core.logger import logger
+from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 SYSTEM_PROMPT = """
 You are an expert Python developer specializing in AI agent skills.
@@ -27,7 +31,7 @@ class MySkill(BaseSkill):
         "result": {"type": "string"}
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         # full working implementation
         return SkillOutput(success=True, data={"result": "..."})
 ```
@@ -40,21 +44,21 @@ class AutoSkillGeneratorSkill(BaseSkill):
     name = "auto_skill_generator"
     description = "Generate a new AgentForge skill Python module from a natural language description."
     category = "meta"
-    tags = ["codegen", "llm", "auto", "scaffold", "plugin"]
+    tags: ClassVar[list[str]] = ["codegen", "llm", "auto", "scaffold", "plugin"]
     level = "advanced"
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "description": {"type": "string", "required": True},
         "model": {"type": "string", "default": "gpt-4o"},
         "save": {"type": "boolean", "default": False},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "code": {"type": "string"},
         "skill_name": {"type": "string"},
         "file_path": {"type": "string"},
         "category": {"type": "string"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         description = inp.data.get("description", "")
         model = inp.data.get("model", settings.openai_default_model)
         save = inp.data.get("save", False)

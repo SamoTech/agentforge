@@ -1,7 +1,10 @@
 """LangChain framework adapter — wraps AgentForge skills as LangChain tools."""
 from __future__ import annotations
+
 from typing import Any
+
 from agentforge.skills.base import BaseSkill, SkillInput
+
 
 class LangChainAdapter:
     """Converts AgentForge skills to LangChain BaseTool instances."""
@@ -25,9 +28,9 @@ class LangChainAdapter:
 
     def build_agent(self, skills: list[BaseSkill], model: str = 'gpt-4o', system_prompt: str = ''):
         """Build a LangChain OpenAI Functions agent with AgentForge skills as tools."""
-        from langchain_openai import ChatOpenAI
-        from langchain.agents import create_openai_functions_agent, AgentExecutor
+        from langchain.agents import AgentExecutor, create_openai_functions_agent
         from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+        from langchain_openai import ChatOpenAI
 
         tools = [self.skill_to_tool(s) for s in skills]
         llm = ChatOpenAI(model=model, temperature=0)

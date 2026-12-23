@@ -1,6 +1,8 @@
 """CrewAI framework adapter."""
 from __future__ import annotations
+
 from agentforge.skills.base import BaseSkill, SkillInput
+
 
 class CrewAIAdapter:
     """Wraps AgentForge skills as CrewAI tools and assembles crews."""
@@ -8,8 +10,9 @@ class CrewAIAdapter:
     def skill_to_tool(self, skill: BaseSkill):
         """Convert a BaseSkill to a CrewAI BaseTool."""
         try:
-            from crewai_tools import BaseTool
             import asyncio
+
+            from crewai_tools import BaseTool
 
             class _SkillTool(BaseTool):
                 name: str = skill.name
@@ -27,7 +30,7 @@ class CrewAIAdapter:
 
     def build_crew(self, agents_skills: list[tuple[str, list[BaseSkill]]], task_description: str):
         """Build a CrewAI Crew from agent-skill pairings."""
-        from crewai import Agent, Task, Crew
+        from crewai import Agent, Crew, Task
         crew_agents, crew_tasks = [], []
         for agent_name, skills in agents_skills:
             tools = [self.skill_to_tool(s) for s in skills]

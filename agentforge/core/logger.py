@@ -1,5 +1,6 @@
 """Structured JSON logging via structlog."""
 import logging
+
 import structlog
 
 logging.basicConfig(format='%(message)s', level=logging.INFO)

@@ -1,7 +1,11 @@
 """Web search skill — search the web via SerpAPI or DuckDuckGo."""
+import logging
+
 import httpx
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 from agentforge.skills.registry import register
+
 
 @register
 class WebSearchSkill(BaseSkill):
@@ -9,7 +13,7 @@ class WebSearchSkill(BaseSkill):
     description = 'Search the web and return top results with titles, URLs, and snippets'
     category = 'search'
 
-    async def execute(self, input: SkillInput) -> SkillOutput:
+    async def handle_input(self, input: SkillInput, /) -> SkillOutput:
         query = input.data.get('query', '')
         num_results = input.data.get('num_results', 5)
         if not query:
@@ -31,4 +35,5 @@ class WebSearchSkill(BaseSkill):
                         results.append({'title': item.get('Text', '')[:80], 'snippet': item.get('Text', ''), 'url': item.get('FirstURL', '')})
                 return SkillOutput.ok({'query': query, 'results': results[:num_results], 'source': 'duckduckgo'})
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(f'Search failed: {e}')

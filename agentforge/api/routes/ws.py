@@ -1,7 +1,10 @@
 """WebSocket route — real-time task streaming and agent chat."""
-import json
 import asyncio
+import json
+import logging
+
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
 from agentforge.core.logger import logger
 
 router = APIRouter()
@@ -30,7 +33,7 @@ class ConnectionManager:
             try:
                 await ws.send_text(json.dumps(data))
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
 
 
 manager = ConnectionManager()
@@ -43,9 +46,10 @@ async def task_stream(ws: WebSocket, task_id: str):
     try:
         while True:
             # Poll task status from DB every second and stream updates
+            import uuid
+
             from agentforge.db.base import AsyncSessionLocal
             from agentforge.db.models import Task
-            import uuid
             async with AsyncSessionLocal() as db:
                 task = await db.get(Task, uuid.UUID(task_id))
                 if task:

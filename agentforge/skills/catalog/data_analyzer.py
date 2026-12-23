@@ -1,5 +1,9 @@
 """Skill: data_analyzer — statistical analysis, visualization, and AI insights from tabular data."""
 from __future__ import annotations
+
+import logging
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
@@ -10,10 +14,10 @@ class DataAnalyzerSkill(BaseSkill):
         "trend analysis, missing-value report, and LLM-generated natural language insights."
     )
     category = "data"
-    tags = ["pandas", "csv", "statistics", "analysis", "data", "insights", "outliers", "excel"]
+    tags: ClassVar[list[str]] = ["pandas", "csv", "statistics", "analysis", "data", "insights", "outliers", "excel"]
     level = "advanced"
     requires_llm = True
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "data":       {"type": "string",  "required": True,
                        "description": "CSV string, JSON array of objects, or base64-encoded Excel"},
         "format":     {"type": "string",  "default": "csv",
@@ -26,7 +30,7 @@ class DataAnalyzerSkill(BaseSkill):
         "max_rows_preview": {"type": "integer", "default": 5,
                              "description": "Rows of data sample to include in LLM context"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "summary":      {"type": "string"},
         "stats":        {"type": "object"},
         "insight":      {"type": "string"},
@@ -35,7 +39,7 @@ class DataAnalyzerSkill(BaseSkill):
         "warnings":     {"type": "array",  "description": "Data quality warnings"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         raw      = inp.data.get("data", "")
         fmt      = inp.data.get("format", "csv")
         question = inp.data.get("question", "")
@@ -47,9 +51,10 @@ class DataAnalyzerSkill(BaseSkill):
             return SkillOutput.fail("data is required")
 
         try:
-            import pandas as pd
             import io
             import json
+
+            import pandas as pd
 
             # ── Load ──────────────────────────────────────────────────────
             if fmt == "json":
@@ -124,6 +129,7 @@ class DataAnalyzerSkill(BaseSkill):
             insight = ""
             if question:
                 from openai import AsyncOpenAI
+
                 from agentforge.core.config import settings
                 client = AsyncOpenAI(api_key=settings.openai_api_key)
 
@@ -160,4 +166,5 @@ class DataAnalyzerSkill(BaseSkill):
                 "warnings":     warnings,
             })
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

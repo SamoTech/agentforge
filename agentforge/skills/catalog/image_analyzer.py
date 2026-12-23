@@ -1,29 +1,33 @@
 """Skill: image_analyzer — analyze images using OpenAI Vision (GPT-4o)."""
 from __future__ import annotations
+
 import base64
 from pathlib import Path
+from typing import ClassVar
+
 from openai import AsyncOpenAI
-from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
+
 from agentforge.core.config import settings
+from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
 class ImageAnalyzerSkill(BaseSkill):
     name = "image_analyzer"
     description = "Analyze an image (URL or local path) using GPT-4o Vision and return a description."
     category = "multimodal"
-    tags = ["vision", "image", "ocr", "vqa", "gpt-4o", "describe"]
+    tags: ClassVar[list[str]] = ["vision", "image", "ocr", "vqa", "gpt-4o", "describe"]
     level = "intermediate"
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "image": {"type": "string", "required": True, "description": "Image URL or local file path"},
         "prompt": {"type": "string", "default": "Describe this image in detail."},
         "model": {"type": "string", "default": "gpt-4o"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "description": {"type": "string"},
         "tokens": {"type": "integer"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         image = inp.data.get("image", "")
         prompt = inp.data.get("prompt", "Describe this image in detail.")
         model = inp.data.get("model", "gpt-4o")

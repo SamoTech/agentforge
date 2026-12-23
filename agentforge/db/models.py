@@ -1,9 +1,12 @@
 """Database ORM models."""
 import uuid
 from datetime import datetime
-from sqlalchemy import String, DateTime, Boolean, Integer, JSON, ForeignKey, Text, func
+
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from agentforge.db.base import Base
+
 
 class User(Base):
     __tablename__ = 'users'

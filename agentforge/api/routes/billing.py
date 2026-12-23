@@ -1,15 +1,18 @@
 """Stripe billing: checkout, portal, webhook."""
 import uuid
+from typing import Annotated
+
 import stripe
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-from agentforge.db.base import get_db
-from agentforge.db.models import User
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from agentforge.auth.deps import get_current_user
 from agentforge.core.config import settings
 from agentforge.core.logger import logger
+from agentforge.db.base import get_db
+from agentforge.db.models import User
 
 stripe.api_key = settings.stripe_secret_key
 router = APIRouter()
@@ -31,7 +34,7 @@ class CheckoutReq(BaseModel):
 
 
 @router.post("/checkout")
-async def checkout(body: CheckoutReq, user: User = Depends(get_current_user)):
+async def checkout(body: CheckoutReq, user: Annotated[User, Depends(get_current_user)]):
     price_id = PLAN_PRICES.get(body.plan)
     if not price_id:
         raise HTTPException(400, f"Unknown plan: {body.plan}")
@@ -48,7 +51,7 @@ async def checkout(body: CheckoutReq, user: User = Depends(get_current_user)):
 
 
 @router.post("/portal")
-async def portal(user: User = Depends(get_current_user)):
+async def portal(user: Annotated[User, Depends(get_current_user)]):
     if not user.stripe_customer_id:
         raise HTTPException(400, "No billing account")
     s = stripe.billing_portal.Session.create(
@@ -58,7 +61,7 @@ async def portal(user: User = Depends(get_current_user)):
 
 
 @router.post("/webhook")
-async def webhook(request: Request, db: AsyncSession = Depends(get_db)):
+async def webhook(request: Request, db: Annotated[AsyncSession, Depends(get_db)]):
     payload = await request.body()
     sig = request.headers.get("stripe-signature", "")
     try:

@@ -1,9 +1,12 @@
 """Base agent class — all agent roles inherit from this."""
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import Any
+
 from openai import AsyncOpenAI
+
 from agentforge.core.config import settings
 from agentforge.skills.base import BaseSkill, SkillInput
 

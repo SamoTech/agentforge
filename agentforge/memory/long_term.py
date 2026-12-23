@@ -1,6 +1,12 @@
 """Long-term memory backed by ChromaDB — persistent, user-scoped vector store."""
 from __future__ import annotations
+
 import uuid
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from chromadb import Collection
+
 from agentforge.core.config import settings
 from agentforge.core.logger import logger
 
@@ -14,7 +20,7 @@ class LongTermMemory:
 
     def __init__(self, user_id: str) -> None:
         self.user_id        = user_id
-        self._collection    = None
+        self._collection: Collection | None = None
         self._embed_fn      = None
 
     async def _init(self):
@@ -48,6 +54,8 @@ class LongTermMemory:
         doc_id: str | None = None,
     ) -> str:
         await self._init()
+        if self._collection is None:
+            raise RuntimeError("Collection unavailable")
         doc_id = doc_id or str(uuid.uuid4())
         embedding = self._embed([text])[0]
         self._collection.add(
@@ -62,6 +70,8 @@ class LongTermMemory:
     async def add_many(self, items: list[dict]) -> list[str]:
         """Batch insert. Each item: {text, metadata?, id?}"""
         await self._init()
+        if self._collection is None:
+            raise RuntimeError("Collection unavailable")
         ids   = [i.get("id") or str(uuid.uuid4()) for i in items]
         texts = [i["text"] for i in items]
         metas = [i.get("metadata", {}) for i in items]
@@ -78,6 +88,8 @@ class LongTermMemory:
         where: dict | None = None,
     ) -> list[dict]:
         await self._init()
+        if self._collection is None:
+            raise RuntimeError("Collection unavailable")
         embedding = self._embed([text])[0]
         kwargs: dict = {"query_embeddings": [embedding], "n_results": top_k}
         if where:
@@ -95,8 +107,12 @@ class LongTermMemory:
 
     async def delete(self, doc_id: str) -> None:
         await self._init()
+        if self._collection is None:
+            raise RuntimeError("Collection unavailable")
         self._collection.delete(ids=[doc_id])
 
     async def count(self) -> int:
         await self._init()
+        if self._collection is None:
+            raise RuntimeError("Collection unavailable")
         return self._collection.count()

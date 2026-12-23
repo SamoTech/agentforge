@@ -8,18 +8,23 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import logging
 import os
 import re
 import sys
 import tempfile
 import textwrap
 import time
-from typing import Any, Optional
+from typing import Any, ClassVar, TypedDict
 
 from agentforge.skills.base import BaseSkill, SkillCategory, SkillConfig
 
 
-SUPPORTED_LANGUAGES = {
+class Language(TypedDict):
+    ext: str
+    cmd: list[str]
+
+SUPPORTED_LANGUAGES: dict[str, Language] = {
     "python": {"ext": ".py", "cmd": [sys.executable]},
     "javascript": {"ext": ".js", "cmd": ["node"]},
     "typescript": {"ext": ".ts", "cmd": ["ts-node"]},
@@ -48,9 +53,9 @@ class CodeExecutionSkill(BaseSkill):
     )
     category = SkillCategory.CODE
     version = "2.0.0"
-    tags = ["code", "execution", "sandbox", "python", "javascript", "analysis", "ast"]
+    tags: ClassVar[list[str]] = ["code", "execution", "sandbox", "python", "javascript", "analysis", "ast"]
 
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "type": "object",
         "properties": {
             "code": {"type": "string", "description": "Source code to execute"},
@@ -120,15 +125,17 @@ class CodeExecutionSkill(BaseSkill):
 
     async def _execute(
         self,
-        code: str,
+        code: str = "",
         language: str = "python",
         timeout: float = 30,
         analyze: bool = True,
         security_scan: bool = True,
         stdin_input: str = "",
-        env_vars: Optional[dict] = None,
+        env_vars: dict | None = None,
         **kwargs,
     ) -> Any:
+        if not code:
+            raise ValueError("code is required")
         if language not in SUPPORTED_LANGUAGES:
             return {"error": f"Unsupported language: {language}"}
 
@@ -174,7 +181,7 @@ class CodeExecutionSkill(BaseSkill):
                     timeout=timeout,
                 )
                 elapsed = time.monotonic() - start
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 return {**result, "error": f"Timed out after {timeout}s", "timed_out": True}
 
@@ -189,6 +196,6 @@ class CodeExecutionSkill(BaseSkill):
             try:
                 os.unlink(tmp_path)
             except Exception:
-                pass
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
 
         return result

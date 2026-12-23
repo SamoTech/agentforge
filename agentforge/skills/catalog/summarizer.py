@@ -1,6 +1,10 @@
 """Skill: summarizer — summarize text of any length with automatic chunking."""
 from __future__ import annotations
+
 import asyncio
+import logging
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 # ≈ 3000 words per chunk (safe for gpt-4o-mini context)
@@ -15,10 +19,10 @@ class SummarizerSkill(BaseSkill):
         "Supports extractive key sentences, keyword extraction, and multi-language output."
     )
     category = "communication"
-    tags = ["summarize", "nlp", "text", "condense", "tldr", "keywords", "chunking"]
+    tags: ClassVar[list[str]] = ["summarize", "nlp", "text", "condense", "tldr", "keywords", "chunking"]
     level = "advanced"
     requires_llm = True
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "text":      {"type": "string",  "required": True},
         "style":     {"type": "string",  "default": "paragraph",
                       "description": "paragraph | bullets | one_line | detailed | keywords"},
@@ -29,14 +33,14 @@ class SummarizerSkill(BaseSkill):
         "focus":     {"type": "string",  "default": "",
                       "description": "Optional focus instruction, e.g. 'focus on security findings'"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "summary":   {"type": "string"},
         "word_count":{"type": "integer"},
         "chunks":    {"type": "integer", "description": "Number of chunks processed"},
         "tokens_used":{"type": "integer"},
     }
 
-    _STYLE_INSTRUCTIONS: dict[str, str] = {
+    _STYLE_INSTRUCTIONS: ClassVar[dict[str, str]] = {
         "paragraph": "Write a clear, concise paragraph summary capturing the main points.",
         "bullets":   "Write a bullet-point summary with at most 8 key points. Each bullet on its own line starting with •",
         "one_line":  "Write a single sentence summary (max 30 words).",
@@ -44,7 +48,7 @@ class SummarizerSkill(BaseSkill):
         "keywords":  "Extract the 10 most important keywords/phrases as a comma-separated list.",
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         text      = inp.data.get("text", "")
         style     = inp.data.get("style", "paragraph")
         max_words = int(inp.data.get("max_words", 200))
@@ -59,6 +63,7 @@ class SummarizerSkill(BaseSkill):
 
         try:
             from openai import AsyncOpenAI
+
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
 
@@ -144,4 +149,5 @@ class SummarizerSkill(BaseSkill):
                 tokens_used=total_tokens,
             )
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

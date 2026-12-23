@@ -11,7 +11,6 @@ import logging
 import pkgutil
 import sys
 from pathlib import Path
-from typing import Optional, Type
 
 from agentforge.skills.base import BaseSkill, SkillCategory
 
@@ -25,11 +24,11 @@ class SkillRegistry:
     """
 
     def __init__(self):
-        self._skills: dict[str, Type[BaseSkill]] = {}
+        self._skills: dict[str, type[BaseSkill]] = {}
         self._instances: dict[str, BaseSkill] = {}
         self._loaded_modules: set[str] = set()
 
-    def register(self, skill_class: Type[BaseSkill]) -> Type[BaseSkill]:
+    def register(self, skill_class: type[BaseSkill]) -> type[BaseSkill]:
         """Register a skill class. Can be used as a decorator."""
         if not issubclass(skill_class, BaseSkill):
             raise TypeError(f"{skill_class} must inherit from BaseSkill")
@@ -56,7 +55,7 @@ class SkillRegistry:
             self._instances[name] = self._skills[name]()
         return self._instances[name]
 
-    def get_class(self, name: str) -> Type[BaseSkill]:
+    def get_class(self, name: str) -> type[BaseSkill]:
         if name not in self._skills:
             raise KeyError(f"Skill '{name}' not found")
         return self._skills[name]
@@ -73,7 +72,7 @@ class SkillRegistry:
             for cls in self._skills.values()
         ]
 
-    def list_by_category(self, category: SkillCategory) -> list[dict]:
+    def list_by_category(self, category: SkillCategory | str) -> list[dict]:
         return [s for s in self.list_all() if s["category"] == category]
 
     def search(self, query: str) -> list[dict]:
@@ -86,16 +85,16 @@ class SkillRegistry:
             or any(query in t.lower() for t in s.get("tags", []))
         ]
 
-    def to_openai_tools(self, names: Optional[list[str]] = None) -> list[dict]:
+    def to_openai_tools(self, names: list[str] | None = None) -> list[dict]:
         """Export skills as OpenAI tool specs for function calling."""
         targets = names or list(self._skills.keys())
         return [
-            self._skills[n].to_openai_tool()
+            self.get(n).to_openai_tool()
             for n in targets
             if n in self._skills
         ]
 
-    def auto_discover(self, package_path: Optional[str] = None):
+    def auto_discover(self, package_path: str | None = None):
         """Auto-discover and register all skills in the catalog."""
         if package_path is None:
             catalog_path = Path(__file__).parent / "catalog"
@@ -118,6 +117,7 @@ class SkillRegistry:
                         self.register(obj)
                 self._loaded_modules.add(module_name)
             except Exception as e:
+                logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
                 logger.error(f"Failed to load skill module '{module_name}': {e}")
 
     def hot_reload(self, skill_name: str):
@@ -150,3 +150,5 @@ class SkillRegistry:
 
 # Global singleton
 registry = SkillRegistry()
+
+register = registry.register

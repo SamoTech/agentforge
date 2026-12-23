@@ -1,8 +1,10 @@
 """Code generation skill — generate code in any language."""
 from openai import AsyncOpenAI
+
+from agentforge.core.config import settings
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 from agentforge.skills.registry import register
-from agentforge.core.config import settings
+
 
 @register
 class CodeGeneratorSkill(BaseSkill):
@@ -10,7 +12,7 @@ class CodeGeneratorSkill(BaseSkill):
     description = 'Generate, refactor, or explain code in any programming language'
     category = 'code'
 
-    async def execute(self, input: SkillInput) -> SkillOutput:
+    async def handle_input(self, input: SkillInput, /) -> SkillOutput:
         prompt = input.data.get('prompt', '')
         language = input.data.get('language', 'python')
         task = input.data.get('task', 'generate')  # generate | refactor | explain | review

@@ -6,6 +6,7 @@ auto-discovered by the registry.
 """
 from agentforge.skills.registry import registry
 
+
 # Re-export code-category skills for convenience
 def get_code_skills():
     from agentforge.skills.base import SkillCategory

@@ -1,6 +1,10 @@
 """Skill: db_query — safe, read-only SQL queries with parameterisation and schema introspection."""
 from __future__ import annotations
+
+import logging
 import re
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 # Patterns that must never appear in an allowed query
@@ -20,9 +24,9 @@ class DbQuerySkill(BaseSkill):
         "Supports parameterised queries, schema inspection, and query explain plans."
     )
     category = "data"
-    tags = ["sql", "database", "postgres", "query", "analytics", "read-only"]
+    tags: ClassVar[list[str]] = ["sql", "database", "postgres", "query", "analytics", "read-only"]
     level = "advanced"
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "query":      {"type": "string",  "required": True,
                        "description": "SQL SELECT query (no INSERT/UPDATE/DELETE)"},
         "params":     {"type": "array",   "default": [],
@@ -36,14 +40,14 @@ class DbQuerySkill(BaseSkill):
         "schema":     {"type": "boolean", "default": False,
                        "description": "Return table/column schema for given table name (query = table name)"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "rows":      {"type": "array"},
         "row_count": {"type": "integer"},
         "columns":   {"type": "array"},
         "explain":   {"type": "string"},
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         query   = inp.data.get("query", "").strip()
         params  = inp.data.get("params", []) or []
         limit   = int(inp.data.get("limit", 100))
@@ -79,6 +83,7 @@ class DbQuerySkill(BaseSkill):
 
         try:
             import asyncpg
+
             from agentforge.core.config import settings
             dsn = inp.data.get("dsn") or settings.database_url.replace("+asyncpg", "")
             conn = await asyncpg.connect(dsn)
@@ -102,4 +107,5 @@ class DbQuerySkill(BaseSkill):
                 "explain":   "",
             })
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

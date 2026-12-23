@@ -1,7 +1,9 @@
 """GitHub skill — interact with GitHub repos via API."""
 import httpx
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 from agentforge.skills.registry import register
+
 
 @register
 class GitHubSkill(BaseSkill):
@@ -9,7 +11,7 @@ class GitHubSkill(BaseSkill):
     description = 'Interact with GitHub: read files, list issues, search repos, create issues'
     category = 'tool_use'
 
-    async def execute(self, input: SkillInput) -> SkillOutput:
+    async def handle_input(self, input: SkillInput, /) -> SkillOutput:
         action = input.data.get('action', 'get_repo')
         token = input.data.get('token', '')
         headers = {'Authorization': f'token {token}', 'Accept': 'application/vnd.github.v3+json'} if token else {}

@@ -1,5 +1,6 @@
 """Stripe client helpers — thin wrappers used by billing routes."""
 import stripe
+
 from agentforge.core.config import settings
 
 stripe.api_key = settings.stripe_secret_key

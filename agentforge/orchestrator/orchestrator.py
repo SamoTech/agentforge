@@ -1,8 +1,12 @@
 """Central Orchestrator — routes tasks to the right agents and skills."""
 from __future__ import annotations
+
 import json
+import logging
 from dataclasses import dataclass, field
+
 from openai import AsyncOpenAI
+
 from agentforge.core.config import settings
 from agentforge.core.logger import logger
 
@@ -91,6 +95,7 @@ class Orchestrator:
             data = json.loads(response.choices[0].message.content)
             return data.get("steps", [task])
         except Exception:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return [task]
 
     async def _execute_step(

@@ -1,5 +1,9 @@
 """Skill: code_gen — generate, review, and refactor code in any language."""
 from __future__ import annotations
+
+import logging
+from typing import ClassVar
+
 from agentforge.skills.base import BaseSkill, SkillInput, SkillOutput
 
 
@@ -10,10 +14,10 @@ class CodeGenSkill(BaseSkill):
         "Supports multi-file context, style guides, unit test generation, and docstring generation."
     )
     category = "code"
-    tags = ["codegen", "programming", "llm", "generate", "refactor", "review", "tests"]
+    tags: ClassVar[list[str]] = ["codegen", "programming", "llm", "generate", "refactor", "review", "tests"]
     level = "advanced"
     requires_llm = True
-    input_schema = {
+    input_schema: ClassVar[dict] = {
         "spec":       {"type": "string",  "required": True,  "description": "What to build / task description"},
         "language":   {"type": "string",  "default": "python","description": "Target programming language"},
         "mode":       {"type": "string",  "default": "generate",
@@ -24,14 +28,14 @@ class CodeGenSkill(BaseSkill):
         "temperature":{"type": "number",  "default": 0.15,    "description": "LLM sampling temperature"},
         "max_tokens": {"type": "integer", "default": 4096,    "description": "Max tokens in response"},
     }
-    output_schema = {
+    output_schema: ClassVar[dict] = {
         "code":        {"type": "string", "description": "Generated / transformed source code"},
         "language":    {"type": "string"},
         "explanation": {"type": "string", "description": "Optional explanation from LLM"},
         "tokens_used": {"type": "integer"},
     }
 
-    _MODE_INSTRUCTIONS: dict[str, str] = {
+    _MODE_INSTRUCTIONS: ClassVar[dict[str, str]] = {
         "generate":  (
             "You are a senior software engineer. Generate clean, production-ready, fully-implemented code. "
             "No placeholder comments like '# TODO' or '# implement here'. "
@@ -61,7 +65,7 @@ class CodeGenSkill(BaseSkill):
         ),
     }
 
-    async def execute(self, inp: SkillInput) -> SkillOutput:
+    async def handle_input(self, inp: SkillInput, /) -> SkillOutput:
         spec        = inp.data.get("spec", "").strip()
         lang        = inp.data.get("language", "python")
         mode        = inp.data.get("mode", "generate")
@@ -88,6 +92,7 @@ class CodeGenSkill(BaseSkill):
 
         try:
             from openai import AsyncOpenAI
+
             from agentforge.core.config import settings
             client = AsyncOpenAI(api_key=settings.openai_api_key)
             resp = await client.chat.completions.create(
@@ -116,4 +121,5 @@ class CodeGenSkill(BaseSkill):
                 tokens_used=resp.usage.total_tokens,
             )
         except Exception as e:
+            logging.getLogger(__name__).debug("Operation failed in %s", __name__, exc_info=True)
             return SkillOutput.fail(str(e))

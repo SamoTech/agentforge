@@ -1,7 +1,7 @@
 """AgentForge CLI — server management and admin utilities."""
+
 import typer
 import uvicorn
-from typing import Optional
 
 app = typer.Typer(
     name="agentforge",
@@ -16,7 +16,7 @@ def serve(
     port: int = typer.Option(8000, help="Bind port"),
     workers: int = typer.Option(1, help="Number of worker processes"),
     reload: bool = typer.Option(False, help="Enable auto-reload (dev only)"),
-    env: Optional[str] = typer.Option(None, help="Override APP_ENV"),
+    env: str | None = typer.Option(None, help="Override APP_ENV"),
 ) -> None:
     """Start the AgentForge API server."""
     if env:
@@ -35,8 +35,8 @@ def serve(
 
 @app.command()
 def skills(
-    search: Optional[str] = typer.Option(None, "--search", "-s", help="Search skills by keyword"),
-    category: Optional[str] = typer.Option(None, "--category", "-c", help="Filter by category"),
+    search: str | None = typer.Option(None, "--search", "-s", help="Search skills by keyword"),
+    category: str | None = typer.Option(None, "--category", "-c", help="Filter by category"),
 ) -> None:
     """List available skills in the catalog."""
     from agentforge.skills.registry import SkillRegistry
@@ -46,7 +46,7 @@ def skills(
     if search:
         results = registry.search(search)
     elif category:
-        results = registry.list_category(category)
+        results = registry.list_by_category(category)
     else:
         results = registry.list_all()
 
@@ -57,7 +57,7 @@ def skills(
     typer.echo(f"\n{'NAME':<30} {'CATEGORY':<20} {'LEVEL':<15} DESCRIPTION")
     typer.echo("-" * 90)
     for s in results:
-        typer.echo(f"{s.name:<30} {s.category:<20} {s.level:<15} {s.description[:60]}")
+        typer.echo(f"{s['name']:<30} {s['category']:<20} {s.get('level', '-'):<15} {s['description'][:60]}")
     typer.echo(f"\nTotal: {len(results)} skill(s)")
 
 
