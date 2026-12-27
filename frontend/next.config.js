@@ -21,7 +21,7 @@ const nextConfig = {
             {
               source: "/ws/:path*",
               destination: `${
-                process.env.BACKEND_WS_URL ?? "ws://localhost:8000"
+                (process.env.BACKEND_WS_URL ?? "ws://localhost:8000").replace(/^ws(s?):/, "http$1:")
               }/ws/:path*`,
             },
           ]
